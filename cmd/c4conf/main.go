@@ -13,16 +13,21 @@ import (
 	"github.com/gin-gonic/gin"
 	_ "github.com/jackc/pgx/v5/stdlib" // 注册 pgx stdlib 驱动，sqlx driver 名为 pgx
 	"github.com/jmoiron/sqlx"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/c4forge/server-c4conf/internal/conf/handler"
 	postgresrepo "github.com/c4forge/server-c4conf/internal/conf/repo/impl/postgres"
 	"github.com/c4forge/server-c4conf/internal/conf/service"
 	"github.com/c4forge/server-c4conf/internal/platform/config"
 	transporthttp "github.com/c4forge/server-c4conf/internal/transport/http"
+	"github.com/c4forge/server-c4conf/pkg/c4authclient"
+	"github.com/c4forge/server-c4conf/pkg/ginutil"
+	"github.com/c4forge/server-c4conf/pkg/perm"
 )
 
 const (
 	dbPingTimeout      = 5 * time.Second
+	redisPingTimeout   = 5 * time.Second
 	shutdownTimeout    = 10 * time.Second
 	maxOpenConnections = 25
 	maxIdleConnections = 5
@@ -68,14 +73,47 @@ func run() int {
 		return 1
 	}
 
+	// 初始化 Redis 客户端并做连通性检查，日志不输出密码
+	rdb := redis.NewUniversalClient(cfg.Redis.UniversalOptions())
+	defer func() {
+		if closeErr := rdb.Close(); closeErr != nil {
+			logger.Error("关闭 Redis 客户端失败", "err", closeErr)
+		}
+	}()
+	redisPingCtx, cancelRedisPing := context.WithTimeout(context.Background(), redisPingTimeout)
+	err = rdb.Ping(redisPingCtx).Err()
+	cancelRedisPing()
+	if err != nil {
+		logger.Error("Redis 连通性检查失败",
+			"addrs", cfg.Redis.Addrs, "db", cfg.Redis.DB, "err", err)
+		return 1
+	}
+
+	// 创建 c4auth 客户端（封装 TLS 与 gRPC 连接）
+	c4authClient, err := c4authclient.New(cfg.C4Auth.Address(), cfg.C4Auth.CA)
+	if err != nil {
+		logger.Error("初始化 c4auth 客户端失败", "target", cfg.C4Auth.Address(), "err", err)
+		return 1
+	}
+	// defer LIFO 保证停机顺序为 HTTP Shutdown -> c4auth/gRPC 关闭 -> Redis 关闭 -> DB 关闭
+	defer func() {
+		if closeErr := c4authClient.Close(); closeErr != nil {
+			logger.Error("关闭 c4auth 客户端连接失败", "err", closeErr)
+		}
+	}()
+
+	checker := perm.NewChecker(rdb, c4authClient)
+
 	gin.SetMode(gin.ReleaseMode)
 	repoImpl := postgresrepo.NewConfRepo(db)
 	svc := service.NewConfService(repoImpl)
 	h := handler.NewHandler(svc)
 
 	engine := transporthttp.NewEngine(logger)
-	h.RegisterRoutes(engine)
-	srv := transporthttp.NewServer(cfg.HTTP.Port, engine)
+	h.RegisterRoutes(engine, func(perms ...string) gin.HandlerFunc {
+		return ginutil.AuthMiddleware(checker, perms...)
+	})
+	srv := ginutil.NewServer(cfg.HTTP.Port, engine)
 
 	logger.Info("服务启动正常，开始监听 HTTP 请求", "port", cfg.HTTP.Port)
 	serverErrCh := make(chan error, 1)

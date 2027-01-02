@@ -1,4 +1,4 @@
-package http
+package ginutil
 
 import (
 	"errors"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
+	errorpkg "github.com/c4forge/server-c4conf/pkg/error"
 )
 
 type errorBody struct {

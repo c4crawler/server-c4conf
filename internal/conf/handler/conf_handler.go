@@ -12,8 +12,8 @@ import (
 	"github.com/go-playground/validator/v10"
 
 	"github.com/c4forge/server-c4conf/internal/conf/entity"
-	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
-	transporthttp "github.com/c4forge/server-c4conf/internal/transport/http"
+	errorpkg "github.com/c4forge/server-c4conf/pkg/error"
+	"github.com/c4forge/server-c4conf/pkg/ginutil"
 )
 
 // ConfService handler 依赖的业务接口，由 service.ConfService 实现。
@@ -35,33 +35,42 @@ func NewHandler(svc ConfService) *Handler {
 	return &Handler{svc: svc, validate: validator.New()}
 }
 
-// RegisterRoutes 注册 4 个配置接口路由。
-func (h *Handler) RegisterRoutes(r gin.IRoutes) {
-	r.POST("/api/conf/update_conf", h.UpdateConf)
-	r.POST("/api/conf/get_conf", h.GetConf)
-	r.POST("/api/conf/patch_update_conf", h.PatchUpdateConf)
-	r.POST("/api/conf/get_conf_by_key", h.GetConfByKey)
+// RegisterRoutes 注册 4 个配置接口路由，并按接口声明的权限挂载鉴权中间件。
+// authMW 由上层（main）注入具体鉴权实现；若为 nil 则默认拒绝访问（fail-closed），避免误暴露业务接口。
+func (h *Handler) RegisterRoutes(r gin.IRoutes, authMW func(perms ...string) gin.HandlerFunc) {
+	if authMW == nil {
+		authMW = func(...string) gin.HandlerFunc {
+			return func(c *gin.Context) {
+				ginutil.WriteError(c, errorpkg.NewInternalError("auth middleware is not configured"))
+			}
+		}
+	}
+
+	r.POST("/api/conf/update_conf", authMW("c4conf.add_conf", "c4conf.change_conf"), h.UpdateConf)
+	r.POST("/api/conf/get_conf", authMW("c4conf.view_conf"), h.GetConf)
+	r.POST("/api/conf/patch_update_conf", authMW("c4conf.change_conf"), h.PatchUpdateConf)
+	r.POST("/api/conf/get_conf_by_key", authMW("c4conf.view_conf"), h.GetConfByKey)
 }
 
 // UpdateConf POST /api/conf/update_conf。
 func (h *Handler) UpdateConf(c *gin.Context) {
 	var req confRequest
 	if err := h.decodeAndValidate(c, &req); err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	if err := validateMainKeyText(req.MainKey); err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	conf, err := parseConfObject(req.Conf)
 	if err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	res, err := h.svc.UpdateConf(c.Request.Context(), req.MainKey, conf)
 	if err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, res)
@@ -71,16 +80,16 @@ func (h *Handler) UpdateConf(c *gin.Context) {
 func (h *Handler) GetConf(c *gin.Context) {
 	var req mainKeyRequest
 	if err := h.decodeAndValidate(c, &req); err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	if err := validateMainKeyText(req.MainKey); err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	res, err := h.svc.GetConf(c.Request.Context(), req.MainKey)
 	if err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, res)
@@ -90,21 +99,21 @@ func (h *Handler) GetConf(c *gin.Context) {
 func (h *Handler) PatchUpdateConf(c *gin.Context) {
 	var req confRequest
 	if err := h.decodeAndValidate(c, &req); err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	if err := validateMainKeyText(req.MainKey); err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	conf, err := parseConfObject(req.Conf)
 	if err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	res, err := h.svc.PatchUpdateConf(c.Request.Context(), req.MainKey, conf)
 	if err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, res)
@@ -114,20 +123,20 @@ func (h *Handler) PatchUpdateConf(c *gin.Context) {
 func (h *Handler) GetConfByKey(c *gin.Context) {
 	var req keyRequest
 	if err := h.decodeAndValidate(c, &req); err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	if err := validateMainKeyText(req.MainKey); err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	if strings.TrimSpace(req.Key) == "" {
-		transporthttp.WriteError(c, errorpkg.NewValidationError("key 不能为空或全为空白字符", "blank key"))
+		ginutil.WriteError(c, errorpkg.NewValidationError("key 不能为空或全为空白字符", "blank key"))
 		return
 	}
 	kv, err := h.svc.GetConfByKey(c.Request.Context(), req.MainKey, req.Key)
 	if err != nil {
-		transporthttp.WriteError(c, err)
+		ginutil.WriteError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, kv)

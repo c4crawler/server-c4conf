@@ -10,7 +10,7 @@ import (
 
 	"github.com/c4forge/server-c4conf/internal/conf/entity"
 	"github.com/c4forge/server-c4conf/internal/conf/repo"
-	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
+	errorpkg "github.com/c4forge/server-c4conf/pkg/error"
 )
 
 // ConfService 配置业务服务。

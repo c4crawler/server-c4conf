@@ -12,7 +12,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib" // 注册 pgx stdlib 驱动，driver 名为 pgx
 
 	"github.com/c4forge/server-c4conf/internal/conf/entity"
-	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
+	errorpkg "github.com/c4forge/server-c4conf/pkg/error"
 )
 
 const (

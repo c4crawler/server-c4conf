@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/redis/go-redis/v9"
 	"github.com/spf13/viper"
 )
 
@@ -19,6 +20,8 @@ type Config struct {
 	Logging    LoggingConfig    `mapstructure:"logging"`
 	HTTP       HTTPConfig       `mapstructure:"http"`
 	PostgreSQL PostgreSQLConfig `mapstructure:"postgresql"`
+	Redis      RedisConfig      `mapstructure:"redis"`
+	C4Auth     C4AuthConfig     `mapstructure:"c4auth"`
 }
 
 // LoggingConfig 日志配置。
@@ -39,6 +42,22 @@ type PostgreSQLConfig struct {
 	DB       string `mapstructure:"db"`
 	Username string `mapstructure:"username"`
 	Password string `mapstructure:"password"`
+}
+
+// RedisConfig Redis 连接配置（支持单机与哨兵模式）。
+type RedisConfig struct {
+	Addrs            []string `mapstructure:"addrs"`
+	DB               int      `mapstructure:"db"`
+	Password         string   `mapstructure:"password"`
+	MasterName       string   `mapstructure:"master_name"`
+	SentinelPassword string   `mapstructure:"sentinel_password"`
+}
+
+// C4AuthConfig 认证服务 c4auth gRPC 连接配置。
+type C4AuthConfig struct {
+	Host string `mapstructure:"host"`
+	Port int    `mapstructure:"port"`
+	CA   string `mapstructure:"ca"`
 }
 
 // NewLogger 按日志配置构建输出到 w（为 nil 时输出到 stdout）的 slog.Logger。
@@ -79,6 +98,22 @@ func (c PostgreSQLConfig) DSN() string {
 	)
 }
 
+// UniversalOptions 转换为 go-redis UniversalClient 配置，禁止写入日志。
+func (c RedisConfig) UniversalOptions() *redis.UniversalOptions {
+	return &redis.UniversalOptions{
+		Addrs:            c.Addrs,
+		DB:               c.DB,
+		Password:         c.Password,
+		MasterName:       c.MasterName,
+		SentinelPassword: c.SentinelPassword,
+	}
+}
+
+// Address 返回 c4auth gRPC 目标地址 host:port（不含证书等敏感内容）。
+func (c C4AuthConfig) Address() string {
+	return fmt.Sprintf("%s:%d", c.Host, c.Port)
+}
+
 // Load 按环境变量 ENV 从默认目录加载配置。
 func Load() (*Config, error) {
 	return LoadFrom(os.Getenv("ENV"), DefaultDir)
@@ -98,6 +133,7 @@ func LoadFrom(env, dir string) (*Config, error) {
 	v.SetDefault("logging.level", "info")
 	v.SetDefault("logging.format", "text")
 	v.SetDefault("postgresql.port", 5432)
+	v.SetDefault("redis.db", 0)
 
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.AutomaticEnv()
@@ -105,10 +141,17 @@ func LoadFrom(env, dir string) (*Config, error) {
 		"logging.level", "logging.format", "http.port",
 		"postgresql.host", "postgresql.port", "postgresql.db",
 		"postgresql.username", "postgresql.password",
+		"redis.addrs", "redis.db", "redis.password", "redis.master_name", "redis.sentinel_password",
+		"c4auth.host", "c4auth.port", "c4auth.ca",
 	} {
 		if err := v.BindEnv(key); err != nil {
 			return nil, fmt.Errorf("绑定环境变量失败 key=%s: %w", key, err)
 		}
+	}
+
+	// 列表型环境变量支持逗号分隔字符串，显式转为 []string 避免 mapstructure 解析失败
+	if raw := strings.TrimSpace(os.Getenv("REDIS_ADDRS")); raw != "" {
+		v.Set("redis.addrs", splitNonEmpty(raw))
 	}
 
 	if err := v.ReadInConfig(); err != nil {
@@ -125,7 +168,7 @@ func LoadFrom(env, dir string) (*Config, error) {
 	return &cfg, nil
 }
 
-// Validate 校验关键配置合法性。
+// Validate 校验关键配置合法性（错误信息不包含任何密码）。
 func (c *Config) Validate() error {
 	switch c.Logging.Format {
 	case "text", "json":
@@ -152,5 +195,34 @@ func (c *Config) Validate() error {
 	if strings.TrimSpace(c.PostgreSQL.Username) == "" {
 		return fmt.Errorf("缺少数据库用户名配置 postgresql.username")
 	}
+	if len(c.Redis.Addrs) == 0 || strings.TrimSpace(c.Redis.Addrs[0]) == "" {
+		return fmt.Errorf("缺少 Redis 地址配置 redis.addrs")
+	}
+	if c.Redis.DB < 0 {
+		return fmt.Errorf("非法 Redis 库编号 redis.db=%d", c.Redis.DB)
+	}
+	if strings.TrimSpace(c.C4Auth.Host) == "" {
+		return fmt.Errorf("缺少认证服务主机配置 c4auth.host")
+	}
+	if c.C4Auth.Port < 1 || c.C4Auth.Port > 65535 {
+		return fmt.Errorf("非法认证服务端口 c4auth.port=%d", c.C4Auth.Port)
+	}
+	if strings.TrimSpace(c.C4Auth.CA) == "" {
+		return fmt.Errorf("缺少 CA 证书路径配置 c4auth.ca")
+	}
+	if _, err := os.ReadFile(c.C4Auth.CA); err != nil {
+		return fmt.Errorf("CA 证书文件不可读 c4auth.ca=%s: %w", c.C4Auth.CA, err)
+	}
 	return nil
+}
+
+func splitNonEmpty(s string) []string {
+	parts := strings.Split(s, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
 }
