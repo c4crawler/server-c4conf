@@ -26,7 +26,7 @@
 
 - **BREAKING**：调用 4 个业务接口必须携带 `Authorization: Bearer <secret_key>` 并满足对应权限要求，否则返回 401/403；`GET /health` 行为不变
 - 配置：`configs/` 按环境新增/完善 `redis` 与 `c4auth`（host、port、ca）配置项及启动必填校验，`configs/dev.yaml` 已预置对应配置块
-- 新增第三方依赖：`github.com/redis/go-redis/v9`、`google.golang.org/grpc` 及 `github.com/c4forge/server-c4auth`（直接引用其已生成的 `proto/auth` 包，无需本地 protoc 编译）
-- 公共错误包 `internal/platform/error` 迁移到公开目录 `pkg/error`，供其它项目与本模块公共库直接复用
-- 新增可复用公共包 `pkg/ginutil`（gin 通用组件：统一错误输出 `WriteError`、trace-id 组件、访问日志与 Recovery 中间件、`AuthMiddleware` 鉴权中间件、`Server` 包装，不依赖本项目 `internal/` 包，供其它使用 gin 的项目直接复用）；`internal/transport/http` 仅保留本项目薄 `NewEngine` 组装默认中间件链与 `/health`
+- 新增公共 module 依赖：`github.com/c4crawler/go-kit`（提供 apperr/c4auth/perm/ginutil 包），间接引入其第三方依赖：`github.com/redis/go-redis/v9`、`google.golang.org/grpc` 及 `github.com/c4forge/server-c4auth`（直接引用其已生成的 `proto/auth` 包，无需本地 protoc 编译）
+- 公共包抽取至独立仓库 `github.com/c4crawler/go-kit`（含 `apperr`、`c4auth`、`perm`、`ginutil` 四个根目录子包），server-c4conf 删除本地 `pkg/`，通过 `go get` 正式 module 版本依赖它
+- 新增可复用公共包 `go-kit/ginutil`（gin 通用组件：统一错误输出 `WriteError`、trace-id 组件、访问日志与 Recovery 中间件、`AuthMiddleware` 鉴权中间件、`Server` 包装，不依赖本项目（server-c4conf）的 `internal/` 包，供其它使用 gin 的项目直接复用）；`internal/transport/http` 仅保留本项目薄 `NewEngine` 组装默认中间件链与 `/health`
 - 新增外部运行时依赖：Redis（只读访问 `c4auth:*` 缓存）与 c4auth gRPC 服务；鉴权异常或依赖故障不得打印完整 secret_key

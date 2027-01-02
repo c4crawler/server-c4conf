@@ -15,14 +15,14 @@ import (
 	"github.com/jmoiron/sqlx"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/c4crawler/go-kit/c4auth"
+	"github.com/c4crawler/go-kit/ginutil"
+	"github.com/c4crawler/go-kit/perm"
 	"github.com/c4forge/server-c4conf/internal/conf/handler"
 	postgresrepo "github.com/c4forge/server-c4conf/internal/conf/repo/impl/postgres"
 	"github.com/c4forge/server-c4conf/internal/conf/service"
 	"github.com/c4forge/server-c4conf/internal/platform/config"
 	transporthttp "github.com/c4forge/server-c4conf/internal/transport/http"
-	"github.com/c4forge/server-c4conf/pkg/c4authclient"
-	"github.com/c4forge/server-c4conf/pkg/ginutil"
-	"github.com/c4forge/server-c4conf/pkg/perm"
 )
 
 const (
@@ -90,7 +90,7 @@ func run() int {
 	}
 
 	// 创建 c4auth 客户端（封装 TLS 与 gRPC 连接）
-	c4authClient, err := c4authclient.New(cfg.C4Auth.Address(), cfg.C4Auth.CA)
+	c4authClient, err := c4auth.New(cfg.C4Auth.Address(), cfg.C4Auth.CA)
 	if err != nil {
 		logger.Error("初始化 c4auth 客户端失败", "target", cfg.C4Auth.Address(), "err", err)
 		return 1

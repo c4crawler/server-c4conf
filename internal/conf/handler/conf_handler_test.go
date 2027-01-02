@@ -13,10 +13,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/c4crawler/go-kit/apperr"
+	"github.com/c4crawler/go-kit/ginutil"
 	"github.com/c4forge/server-c4conf/internal/conf/entity"
 	transporthttp "github.com/c4forge/server-c4conf/internal/transport/http"
-	errorpkg "github.com/c4forge/server-c4conf/pkg/error"
-	"github.com/c4forge/server-c4conf/pkg/ginutil"
 )
 
 type fakeConfService struct {
@@ -188,16 +188,16 @@ func TestInvalidRequestsReturn422AndSkipService(t *testing.T) {
 func TestServiceErrorsMappedCorrectly(t *testing.T) {
 	svc := &fakeConfService{
 		getFn: func(string) (map[string]any, error) {
-			return nil, errorpkg.NewNotFoundError("配置不存在", "sql: no rows in result set")
+			return nil, apperr.NewNotFoundError("配置不存在", "sql: no rows in result set")
 		},
 		getByKeyFn: func(string, string) (entity.KeyValue, error) {
-			return entity.KeyValue{}, errorpkg.NewDependencyError("dial tcp 10.1.2.3:5432 refused; password=secret")
+			return entity.KeyValue{}, apperr.NewDependencyError("dial tcp 10.1.2.3:5432 refused; password=secret")
 		},
 		updateFn: func(string, map[string]any) (map[string]any, error) {
-			return nil, errorpkg.NewDependencyTimeoutError("context deadline exceeded")
+			return nil, apperr.NewDependencyTimeoutError("context deadline exceeded")
 		},
 		patchFn: func(string, map[string]any) (map[string]any, error) {
-			return nil, context.Canceled // 非 pkg/error 错误
+			return nil, context.Canceled // 非 pkg/apperr 错误
 		},
 	}
 	r := setupRouter(svc, &fakePermChecker{})
@@ -280,12 +280,12 @@ func TestRoutePermissionDeclarations(t *testing.T) {
 			var lastPerms []string
 			checker := &fakePermChecker{fn: func(key string, perms []string) error {
 				if key != "valid-test-key" {
-					return errorpkg.NewUnauthorizedError("认证失败", "bad key")
+					return apperr.NewUnauthorizedError("认证失败", "bad key")
 				}
 				lastPerms = perms
 				for _, p := range perms {
 					if !tc.held[p] {
-						return errorpkg.NewForbiddenError("用户无此接口权限", "missing "+p)
+						return apperr.NewForbiddenError("用户无此接口权限", "missing "+p)
 					}
 				}
 				return nil
@@ -314,7 +314,7 @@ func TestRoutePermissionDeclarations(t *testing.T) {
 func TestUnauthenticatedBeatsValidationAndNilMiddlewareFailsClosed(t *testing.T) {
 	svc := &fakeConfService{}
 	checker := &fakePermChecker{fn: func(string, []string) error {
-		return errorpkg.NewUnauthorizedError("认证失败", "unknown secret")
+		return apperr.NewUnauthorizedError("认证失败", "unknown secret")
 	}}
 	r := setupRouter(svc, checker)
 

@@ -10,6 +10,8 @@ github.com/bytedance/sonic v1.15.0 h1:/PXeWFaR5ElNcVE84U0dOHjiMHQOwNIx3K4ymzh/uS
 github.com/bytedance/sonic v1.15.0/go.mod h1:tFkWrPz0/CUCLEF4ri4UkHekCIcdnkqXw9VduqpJh0k=
 github.com/bytedance/sonic/loader v0.5.0 h1:gXH3KVnatgY7loH5/TkeVyXPfESoqSBSBEiDd5VjlgE=
 github.com/bytedance/sonic/loader v0.5.0/go.mod h1:AR4NYCk5DdzZizZ5djGqQ92eEhCCcdf5x77udYiSJRo=
+github.com/c4crawler/go-kit v0.0.0-20270102151736-4008aa31cd7c h1:KoJ7/+qJa+moh/rYPzRw6/v7HkalqAyiPGTp99gdoAA=
+github.com/c4crawler/go-kit v0.0.0-20270102151736-4008aa31cd7c/go.mod h1:aV+9Gp9MsaXGqTVG5NUGLCeEtME+2+lKoYwu2qayxek=
 github.com/c4forge/server-c4auth v0.0.0-20270102134122-2114b4e10ff9 h1:7yNpi+zhjLRhl/As0MdWDbyP1wkHYOnGZv9+AqYh5YY=
 github.com/c4forge/server-c4auth v0.0.0-20270102134122-2114b4e10ff9/go.mod h1:vhcdEYcC6AGbqJ+N8ZQpzQ/wz4eXdDtxEDXV1kX/I8U=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=

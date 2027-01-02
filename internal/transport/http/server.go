@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/c4forge/server-c4conf/pkg/ginutil"
+	"github.com/c4crawler/go-kit/ginutil"
 )
 
 // NewEngine 创建本项目默认的 gin 引擎：挂载通用中间件链与 /health 接口。

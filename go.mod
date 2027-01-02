@@ -3,20 +3,20 @@ module github.com/c4forge/server-c4conf
 go 1.27.5
 
 require (
-	github.com/c4forge/server-c4auth v0.0.0-20270102134122-2114b4e10ff9
+	github.com/c4crawler/go-kit v0.0.0-20270102151736-4008aa31cd7c
 	github.com/gin-gonic/gin v1.13.0
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/spf13/viper v1.21.0
-	google.golang.org/grpc v1.86.0
 )
 
 require (
 	github.com/bytedance/gopkg v0.1.3 // indirect
 	github.com/bytedance/sonic v1.15.0 // indirect
 	github.com/bytedance/sonic/loader v0.5.0 // indirect
+	github.com/c4forge/server-c4auth v0.0.0-20270102134122-2114b4e10ff9 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cloudwego/base64x v0.1.6 // indirect
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
@@ -57,5 +57,6 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459 // indirect
+	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )

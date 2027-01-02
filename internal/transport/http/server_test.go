@@ -11,7 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/c4forge/server-c4conf/pkg/ginutil"
+	"github.com/c4crawler/go-kit/ginutil"
 )
 
 func TestNewEngineHealthAndChainOrder(t *testing.T) {

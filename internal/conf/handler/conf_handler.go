@@ -11,9 +11,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 
+	"github.com/c4crawler/go-kit/apperr"
+	"github.com/c4crawler/go-kit/ginutil"
 	"github.com/c4forge/server-c4conf/internal/conf/entity"
-	errorpkg "github.com/c4forge/server-c4conf/pkg/error"
-	"github.com/c4forge/server-c4conf/pkg/ginutil"
 )
 
 // ConfService handler 依赖的业务接口，由 service.ConfService 实现。
@@ -41,7 +41,7 @@ func (h *Handler) RegisterRoutes(r gin.IRoutes, authMW func(perms ...string) gin
 	if authMW == nil {
 		authMW = func(...string) gin.HandlerFunc {
 			return func(c *gin.Context) {
-				ginutil.WriteError(c, errorpkg.NewInternalError("auth middleware is not configured"))
+				ginutil.WriteError(c, apperr.NewInternalError("auth middleware is not configured"))
 			}
 		}
 	}
@@ -131,7 +131,7 @@ func (h *Handler) GetConfByKey(c *gin.Context) {
 		return
 	}
 	if strings.TrimSpace(req.Key) == "" {
-		ginutil.WriteError(c, errorpkg.NewValidationError("key 不能为空或全为空白字符", "blank key"))
+		ginutil.WriteError(c, apperr.NewValidationError("key 不能为空或全为空白字符", "blank key"))
 		return
 	}
 	kv, err := h.svc.GetConfByKey(c.Request.Context(), req.MainKey, req.Key)
@@ -158,24 +158,24 @@ type keyRequest struct {
 
 func (h *Handler) decodeAndValidate(c *gin.Context, target any) error {
 	if err := json.NewDecoder(c.Request.Body).Decode(target); err != nil {
-		return errorpkg.NewValidationError("请求体必须为合法 JSON", err.Error())
+		return apperr.NewValidationError("请求体必须为合法 JSON", err.Error())
 	}
 	if err := h.validate.Struct(target); err != nil {
-		return errorpkg.NewValidationError("请求参数校验失败", err.Error())
+		return apperr.NewValidationError("请求参数校验失败", err.Error())
 	}
 	return nil
 }
 
 func validateMainKeyText(mainKey string) error {
 	if strings.TrimSpace(mainKey) == "" || utf8.RuneCountInString(mainKey) > 64 {
-		return errorpkg.NewValidationError("main_key 长度须为 1~64 个非空白字符", "invalid main_key content")
+		return apperr.NewValidationError("main_key 长度须为 1~64 个非空白字符", "invalid main_key content")
 	}
 	return nil
 }
 
 func parseConfObject(raw json.RawMessage) (map[string]any, error) {
 	if len(raw) == 0 {
-		return nil, errorpkg.NewValidationError("conf 为必填项且必须为 JSON 对象", "empty conf")
+		return nil, apperr.NewValidationError("conf 为必填项且必须为 JSON 对象", "empty conf")
 	}
 	var m map[string]any
 	if err := json.Unmarshal(raw, &m); err != nil || m == nil {
@@ -183,7 +183,7 @@ func parseConfObject(raw json.RawMessage) (map[string]any, error) {
 		if err != nil {
 			cause = err.Error()
 		}
-		return nil, errorpkg.NewValidationError("conf 必须为 JSON 对象", cause)
+		return nil, apperr.NewValidationError("conf 必须为 JSON 对象", cause)
 	}
 	return m, nil
 }
