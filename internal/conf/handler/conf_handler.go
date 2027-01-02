@@ -11,9 +11,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 
-	"server-c4conf/internal/conf/entity"
-	errorpkg "server-c4conf/internal/platform/error"
-	transporthttp "server-c4conf/internal/transport/http"
+	"github.com/c4forge/server-c4conf/internal/conf/entity"
+	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
+	transporthttp "github.com/c4forge/server-c4conf/internal/transport/http"
 )
 
 // ConfService handler 依赖的业务接口，由 service.ConfService 实现。

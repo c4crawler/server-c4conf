@@ -4,7 +4,7 @@ package repo
 import (
 	"context"
 
-	"server-c4conf/internal/conf/entity"
+	"github.com/c4forge/server-c4conf/internal/conf/entity"
 )
 
 // ConfRepo 配置数据访问接口。

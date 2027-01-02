@@ -15,8 +15,8 @@ import (
 
 	"github.com/jmoiron/sqlx"
 
-	"server-c4conf/internal/platform/config"
-	errorpkg "server-c4conf/internal/platform/error"
+	"github.com/c4forge/server-c4conf/internal/platform/config"
+	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
 )
 
 const testDBName = "test_c4conf"

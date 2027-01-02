@@ -39,6 +39,14 @@
 - 包名，要全小写、简短、不用复数
 - 单个包聚焦一个职责；单一文件过大按职责拆分
 
+### 常用三方库
+
+  - postgres数据库工具库：sqlx + pgx
+  - redis: go-redis
+  - 配置加载：viper
+  - api参数检测： go-playground/validator/v10
+  - redis: go-redis
+
 ## 3. 代码风格
 
 - 布尔变量用 `is`/`has`/`can` 等前缀

@@ -1,4 +1,4 @@
-module server-c4conf
+module github.com/c4forge/server-c4conf
 
 go 1.27.5
 

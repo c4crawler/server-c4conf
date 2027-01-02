@@ -8,9 +8,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"server-c4conf/internal/conf/entity"
-	"server-c4conf/internal/conf/repo"
-	errorpkg "server-c4conf/internal/platform/error"
+	"github.com/c4forge/server-c4conf/internal/conf/entity"
+	"github.com/c4forge/server-c4conf/internal/conf/repo"
+	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
 )
 
 // ConfService 配置业务服务。

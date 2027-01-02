@@ -14,11 +14,11 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib" // 注册 pgx stdlib 驱动，sqlx driver 名为 pgx
 	"github.com/jmoiron/sqlx"
 
-	"server-c4conf/internal/conf/handler"
-	postgresrepo "server-c4conf/internal/conf/repo/impl/postgres"
-	"server-c4conf/internal/conf/service"
-	"server-c4conf/internal/platform/config"
-	transporthttp "server-c4conf/internal/transport/http"
+	"github.com/c4forge/server-c4conf/internal/conf/handler"
+	postgresrepo "github.com/c4forge/server-c4conf/internal/conf/repo/impl/postgres"
+	"github.com/c4forge/server-c4conf/internal/conf/service"
+	"github.com/c4forge/server-c4conf/internal/platform/config"
+	transporthttp "github.com/c4forge/server-c4conf/internal/transport/http"
 )
 
 const (

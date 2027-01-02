@@ -13,9 +13,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"server-c4conf/internal/conf/entity"
-	errorpkg "server-c4conf/internal/platform/error"
-	transporthttp "server-c4conf/internal/transport/http"
+	"github.com/c4forge/server-c4conf/internal/conf/entity"
+	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
+	transporthttp "github.com/c4forge/server-c4conf/internal/transport/http"
 )
 
 type fakeConfService struct {

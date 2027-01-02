@@ -17,7 +17,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	errorpkg "server-c4conf/internal/platform/error"
+	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
 )
 
 func init() {

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"server-c4conf/internal/conf/entity"
-	errorpkg "server-c4conf/internal/platform/error"
+	"github.com/c4forge/server-c4conf/internal/conf/entity"
+	errorpkg "github.com/c4forge/server-c4conf/internal/platform/error"
 )
 
 type mockConfRepo struct {
