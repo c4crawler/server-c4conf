@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"server-c4conf/internal/conf/entity"
-	errorpkg "server-c4conf/internal/platform/error"
+	"github.com/c4crawler/go-kit/apperr"
+	"github.com/c4forge/server-c4conf/internal/conf/entity"
 )
 
 type mockConfRepo struct {
@@ -67,10 +67,10 @@ func TestGetConf(t *testing.T) {
 	})
 	t.Run("repo未找到", func(t *testing.T) {
 		m := &mockConfRepo{getFn: func(context.Context, string) (map[string]any, error) {
-			return nil, errorpkg.NewNotFoundError("配置不存在", "sql.ErrNoRows")
+			return nil, apperr.NewNotFoundError("配置不存在", "sql.ErrNoRows")
 		}}
 		_, err := NewConfService(m).GetConf(context.Background(), "missing")
-		if !errors.Is(err, errorpkg.ErrNotFound) || errors.Unwrap(err) != nil {
+		if !errors.Is(err, apperr.ErrNotFound) || errors.Unwrap(err) != nil {
 			t.Fatalf("期望透传 NotFoundError 且无 Unwrap 链，实际: %v", err)
 		}
 	})
@@ -104,7 +104,7 @@ func TestGetConfByKey(t *testing.T) {
 		s := NewConfService(m)
 		for _, badKey := range []string{"  ", strings.Repeat("k", 129)} {
 			_, err := s.GetConfByKey(context.Background(), "sys", badKey)
-			if !errors.Is(err, errorpkg.ErrValidation) || m.calledTimes != 0 {
+			if !errors.Is(err, apperr.ErrValidation) || m.calledTimes != 0 {
 				t.Fatalf("非法 key（长度 %d）应返回 ValidationError 且不调 repo: %v called=%d", len(badKey), err, m.calledTimes)
 			}
 		}
@@ -119,10 +119,10 @@ func TestGetConfByKey(t *testing.T) {
 	})
 	t.Run("repo返回字段不存在", func(t *testing.T) {
 		m := &mockConfRepo{getByKeyFn: func(context.Context, string, string) (entity.KeyValue, error) {
-			return entity.KeyValue{}, errorpkg.NewNotFoundError("字段不存在", "key missing")
+			return entity.KeyValue{}, apperr.NewNotFoundError("字段不存在", "key missing")
 		}}
 		_, err := NewConfService(m).GetConfByKey(context.Background(), "sys", "nope")
-		if !errors.Is(err, errorpkg.ErrNotFound) {
+		if !errors.Is(err, apperr.ErrNotFound) {
 			t.Fatalf("期望 NotFoundError，实际: %v", err)
 		}
 	})
@@ -133,23 +133,23 @@ func TestValidationRejections(t *testing.T) {
 	s := NewConfService(m)
 	ctx := context.Background()
 
-	if _, err := s.UpdateConf(ctx, "sys", nil); !errors.Is(err, errorpkg.ErrValidation) {
+	if _, err := s.UpdateConf(ctx, "sys", nil); !errors.Is(err, apperr.ErrValidation) {
 		t.Fatalf("nil conf 应返回 ValidationError: %v", err)
 	}
-	if _, err := s.PatchUpdateConf(ctx, "sys", nil); !errors.Is(err, errorpkg.ErrValidation) {
+	if _, err := s.PatchUpdateConf(ctx, "sys", nil); !errors.Is(err, apperr.ErrValidation) {
 		t.Fatalf("nil patch 应返回 ValidationError: %v", err)
 	}
 	for _, badKey := range []string{"", "   ", string(make([]rune, 65))} {
-		if _, err := s.UpdateConf(ctx, badKey, map[string]any{}); !errors.Is(err, errorpkg.ErrValidation) {
+		if _, err := s.UpdateConf(ctx, badKey, map[string]any{}); !errors.Is(err, apperr.ErrValidation) {
 			t.Fatalf("非法 mainKey %q 应返回 ValidationError: %v", badKey, err)
 		}
-		if _, err := s.GetConf(ctx, badKey); !errors.Is(err, errorpkg.ErrValidation) {
+		if _, err := s.GetConf(ctx, badKey); !errors.Is(err, apperr.ErrValidation) {
 			t.Fatalf("GetConf 非法 mainKey %q 应返回 ValidationError: %v", badKey, err)
 		}
-		if _, err := s.PatchUpdateConf(ctx, badKey, map[string]any{}); !errors.Is(err, errorpkg.ErrValidation) {
+		if _, err := s.PatchUpdateConf(ctx, badKey, map[string]any{}); !errors.Is(err, apperr.ErrValidation) {
 			t.Fatalf("Patch 非法 mainKey %q 应返回 ValidationError: %v", badKey, err)
 		}
-		if _, err := s.GetConfByKey(ctx, badKey, "k"); !errors.Is(err, errorpkg.ErrValidation) {
+		if _, err := s.GetConfByKey(ctx, badKey, "k"); !errors.Is(err, apperr.ErrValidation) {
 			t.Fatalf("GetConfByKey 非法 mainKey %q 应返回 ValidationError: %v", badKey, err)
 		}
 	}
@@ -160,7 +160,7 @@ func TestValidationRejections(t *testing.T) {
 
 func TestErrorConversion(t *testing.T) {
 	t.Run("依赖错误透传", func(t *testing.T) {
-		depErr := errorpkg.NewDependencyTimeoutError("context deadline exceeded")
+		depErr := apperr.NewDependencyTimeoutError("context deadline exceeded")
 		m := &mockConfRepo{
 			updateFn: func(context.Context, string, map[string]any) (map[string]any, error) { return nil, depErr },
 			patchFn:  func(context.Context, string, map[string]any) (map[string]any, error) { return nil, depErr },
@@ -171,16 +171,16 @@ func TestErrorConversion(t *testing.T) {
 		}
 		s := NewConfService(m)
 		ctx := context.Background()
-		if _, err := s.UpdateConf(ctx, "sys", map[string]any{}); !errors.Is(err, errorpkg.ErrDependencyTimeout) {
+		if _, err := s.UpdateConf(ctx, "sys", map[string]any{}); !errors.Is(err, apperr.ErrDependencyTimeout) {
 			t.Fatalf("UpdateConf 依赖超时透传失败: %v", err)
 		}
-		if _, err := s.PatchUpdateConf(ctx, "sys", map[string]any{}); !errors.Is(err, errorpkg.ErrDependencyTimeout) {
+		if _, err := s.PatchUpdateConf(ctx, "sys", map[string]any{}); !errors.Is(err, apperr.ErrDependencyTimeout) {
 			t.Fatalf("Patch 依赖超时透传失败: %v", err)
 		}
-		if _, err := s.GetConf(ctx, "sys"); !errors.Is(err, errorpkg.ErrDependencyTimeout) {
+		if _, err := s.GetConf(ctx, "sys"); !errors.Is(err, apperr.ErrDependencyTimeout) {
 			t.Fatalf("GetConf 依赖超时透传失败: %v", err)
 		}
-		if _, err := s.GetConfByKey(ctx, "sys", "k"); !errors.Is(err, errorpkg.ErrDependencyTimeout) {
+		if _, err := s.GetConfByKey(ctx, "sys", "k"); !errors.Is(err, apperr.ErrDependencyTimeout) {
 			t.Fatalf("GetConfByKey 依赖超时透传失败: %v", err)
 		}
 	})
@@ -198,8 +198,8 @@ func TestErrorConversion(t *testing.T) {
 		ctx := context.Background()
 
 		check := func(err error) {
-			var appErr *errorpkg.Error
-			if !errors.As(err, &appErr) || !errors.Is(err, errorpkg.ErrInternal) {
+			var appErr *apperr.Error
+			if !errors.As(err, &appErr) || !errors.Is(err, apperr.ErrInternal) {
 				t.Fatalf("未知错误应转为 InternalError: %v", err)
 			}
 			if appErr.Message != "系统异常" || appErr.Cause == "" || errors.Unwrap(err) != nil {

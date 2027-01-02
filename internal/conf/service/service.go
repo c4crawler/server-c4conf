@@ -8,9 +8,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"server-c4conf/internal/conf/entity"
-	"server-c4conf/internal/conf/repo"
-	errorpkg "server-c4conf/internal/platform/error"
+	"github.com/c4crawler/go-kit/apperr"
+	"github.com/c4forge/server-c4conf/internal/conf/entity"
+	"github.com/c4forge/server-c4conf/internal/conf/repo"
 )
 
 // ConfService 配置业务服务。
@@ -56,7 +56,7 @@ func (s *ConfService) GetConfByKey(ctx context.Context, mainKey, key string) (en
 		return entity.KeyValue{}, err
 	}
 	if strings.TrimSpace(key) == "" || utf8.RuneCountInString(key) > 128 {
-		return entity.KeyValue{}, errorpkg.NewValidationError("key 长度须为 1~128 个非空白字符", "invalid key length or whitespace")
+		return entity.KeyValue{}, apperr.NewValidationError("key 长度须为 1~128 个非空白字符", "invalid key length or whitespace")
 	}
 	res, err := s.repo.GetConfByKey(ctx, mainKey, key)
 	if err != nil {
@@ -67,7 +67,7 @@ func (s *ConfService) GetConfByKey(ctx context.Context, mainKey, key string) (en
 
 func validateMainKey(mainKey string) error {
 	if strings.TrimSpace(mainKey) == "" || utf8.RuneCountInString(mainKey) > 64 {
-		return errorpkg.NewValidationError("main_key 长度须为 1~64 个非空白字符", "invalid main_key length or whitespace")
+		return apperr.NewValidationError("main_key 长度须为 1~64 个非空白字符", "invalid main_key length or whitespace")
 	}
 	return nil
 }
@@ -77,7 +77,7 @@ func validateConfInput(mainKey string, conf map[string]any) error {
 		return err
 	}
 	if conf == nil {
-		return errorpkg.NewValidationError("conf 必填且必须为 JSON 对象", "nil conf object")
+		return apperr.NewValidationError("conf 必填且必须为 JSON 对象", "nil conf object")
 	}
 	return nil
 }
@@ -87,9 +87,9 @@ func normalizeError(err error, mainKey string) error {
 	if err == nil {
 		return nil
 	}
-	var appErr *errorpkg.Error
+	var appErr *apperr.Error
 	if errors.As(err, &appErr) {
 		return appErr
 	}
-	return errorpkg.NewInternalError(fmt.Sprintf("main_key=%s 操作失败: %v", mainKey, err.Error()))
+	return apperr.NewInternalError(fmt.Sprintf("main_key=%s 操作失败: %v", mainKey, err.Error()))
 }

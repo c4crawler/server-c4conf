@@ -5,9 +5,22 @@ logging:
 http:
   port: 30031
 
+c4auth:
+  host: 127.0.0.1
+  port: 33002
+  ca: /data/ssl/ca.pem
+
 postgresql:
   host: 127.0.0.1
   port: 5432
   db: c4conf
   username: pg-user
   password: pg-pass
+
+redis:
+  addrs:
+    - 127.0.0.1:6379
+  db: 0
+  password: redis-pass
+  master_name:
+  sentinel_password:

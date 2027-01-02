@@ -15,8 +15,8 @@ import (
 
 	"github.com/jmoiron/sqlx"
 
-	"server-c4conf/internal/platform/config"
-	errorpkg "server-c4conf/internal/platform/error"
+	"github.com/c4crawler/go-kit/apperr"
+	"github.com/c4forge/server-c4conf/internal/platform/config"
 )
 
 const testDBName = "test_c4conf"
@@ -189,7 +189,7 @@ func TestUpdateAndGetConf(t *testing.T) {
 func TestGetConfNotFound(t *testing.T) {
 	r, _ := withTxRepo(t)
 	_, err := r.GetConf(context.Background(), "no_such_main_key")
-	assertErrIs(t, err, errorpkg.ErrNotFound, "NotFoundError")
+	assertErrIs(t, err, apperr.ErrNotFound, "NotFoundError")
 }
 
 func TestPatchUpdateConf(t *testing.T) {
@@ -234,7 +234,7 @@ func TestPatchUpdateConf(t *testing.T) {
 	t.Run("不存在不自动创建", func(t *testing.T) {
 		r, tx := withTxRepo(t)
 		_, err := r.PatchUpdateConf(context.Background(), "ghost_key", map[string]any{"a": 1})
-		assertErrIs(t, err, errorpkg.ErrNotFound, "NotFoundError")
+		assertErrIs(t, err, apperr.ErrNotFound, "NotFoundError")
 
 		var count int
 		if err := tx.Get(&count, `SELECT COUNT(*) FROM c4conf_conf WHERE main_key = $1`, "ghost_key"); err != nil || count != 0 {
@@ -274,10 +274,10 @@ func TestGetConfByKey(t *testing.T) {
 	}
 
 	_, err = r.GetConfByKey(ctx, "kv", "missing_key")
-	assertErrIs(t, err, errorpkg.ErrNotFound, "字段不存在 NotFoundError")
+	assertErrIs(t, err, apperr.ErrNotFound, "字段不存在 NotFoundError")
 
 	_, err = r.GetConfByKey(ctx, "missing_main", "timeout")
-	assertErrIs(t, err, errorpkg.ErrNotFound, "main_key 不存在 NotFoundError")
+	assertErrIs(t, err, apperr.ErrNotFound, "main_key 不存在 NotFoundError")
 }
 
 func TestSQLInjectionParameterized(t *testing.T) {
@@ -292,10 +292,10 @@ func TestSQLInjectionParameterized(t *testing.T) {
 		t.Fatalf("参数化查询读取失败: %v %v", got, err)
 	}
 	_, err = r.GetConf(ctx, `' OR '1'='1`)
-	assertErrIs(t, err, errorpkg.ErrNotFound, "注入串不应匹配其他行")
+	assertErrIs(t, err, apperr.ErrNotFound, "注入串不应匹配其他行")
 
 	// 表仍存在且其他查询正常
-	if _, err := r.GetConf(ctx, "any_other"); !errors.Is(err, errorpkg.ErrNotFound) {
+	if _, err := r.GetConf(ctx, "any_other"); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("c4conf_conf 表结构可能被破坏: %v", err)
 	}
 }
@@ -350,8 +350,8 @@ func TestErrorMapping(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), -time.Second)
 		defer cancel()
 		_, err := r.GetConf(ctx, "any")
-		assertErrIs(t, err, errorpkg.ErrDependencyTimeout, "DependencyTimeoutError")
-		var appErr *errorpkg.Error
+		assertErrIs(t, err, apperr.ErrDependencyTimeout, "DependencyTimeoutError")
+		var appErr *apperr.Error
 		if !errors.As(err, &appErr) || appErr.Message != "依赖服务繁忙，请稍后重试" || appErr.Cause == "" {
 			t.Fatalf("超时错误字段不符: %+v", appErr)
 		}
@@ -384,14 +384,14 @@ func TestErrorMapping(t *testing.T) {
 		r, _ := withTxRepo(t)
 		bad := map[string]any{"nan": math.NaN()}
 		_, err := r.UpdateConf(context.Background(), "nan_key", bad)
-		assertErrIs(t, err, errorpkg.ErrValidation, "ValidationError")
+		assertErrIs(t, err, apperr.ErrValidation, "ValidationError")
 		_, err = r.PatchUpdateConf(context.Background(), "nan_key", bad)
-		assertErrIs(t, err, errorpkg.ErrValidation, "Patch ValidationError")
+		assertErrIs(t, err, apperr.ErrValidation, "Patch ValidationError")
 	})
 
 	t.Run("unmarshal损坏JSON兜底", func(t *testing.T) {
 		_, err := unmarshalConf([]byte("{invalid"), "broken")
-		assertErrIs(t, err, errorpkg.ErrInternal, "InternalError")
+		assertErrIs(t, err, apperr.ErrInternal, "InternalError")
 	})
 }
 
@@ -404,8 +404,8 @@ func assertErrIs(t *testing.T, err, target error, label string) {
 
 func assertDependencyErr(t *testing.T, err error) {
 	t.Helper()
-	assertErrIs(t, err, errorpkg.ErrDependency, "DependencyError")
-	var appErr *errorpkg.Error
+	assertErrIs(t, err, apperr.ErrDependency, "DependencyError")
+	var appErr *apperr.Error
 	if !errors.As(err, &appErr) || appErr.Message != "依赖服务暂不可用" || appErr.Cause == "" {
 		t.Fatalf("DependencyError 字段不符: %+v", appErr)
 	}

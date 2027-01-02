@@ -11,8 +11,8 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // 注册 pgx stdlib 驱动，driver 名为 pgx
 
-	"server-c4conf/internal/conf/entity"
-	errorpkg "server-c4conf/internal/platform/error"
+	"github.com/c4crawler/go-kit/apperr"
+	"github.com/c4forge/server-c4conf/internal/conf/entity"
 )
 
 const (
@@ -65,7 +65,7 @@ func (r *ConfRepo) GetConf(ctx context.Context, mainKey string) (map[string]any,
 	var outRaw []byte
 	err := r.q.GetContext(ctx, &outRaw, getConfSQL, mainKey)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errorpkg.NewNotFoundError("配置不存在", fmt.Sprintf("main_key=%s not found", mainKey))
+		return nil, apperr.NewNotFoundError("配置不存在", fmt.Sprintf("main_key=%s not found", mainKey))
 	}
 	if err != nil {
 		return nil, mapDBError(err, fmt.Sprintf("get_conf main_key=%s", mainKey))
@@ -82,7 +82,7 @@ func (r *ConfRepo) PatchUpdateConf(ctx context.Context, mainKey string, patch ma
 	var outRaw []byte
 	err = r.q.GetContext(ctx, &outRaw, patchSQL, mainKey, raw)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errorpkg.NewNotFoundError("配置不存在，无法执行浅合并更新", fmt.Sprintf("patch main_key=%s not found", mainKey))
+		return nil, apperr.NewNotFoundError("配置不存在，无法执行浅合并更新", fmt.Sprintf("patch main_key=%s not found", mainKey))
 	}
 	if err != nil {
 		return nil, mapDBError(err, fmt.Sprintf("patch_update_conf main_key=%s", mainKey))
@@ -98,18 +98,18 @@ func (r *ConfRepo) GetConfByKey(ctx context.Context, mainKey, key string) (entit
 	}
 	err := r.q.GetContext(ctx, &row, getByKeySQL, mainKey, key)
 	if errors.Is(err, sql.ErrNoRows) {
-		return entity.KeyValue{}, errorpkg.NewNotFoundError("配置不存在", fmt.Sprintf("main_key=%s not found", mainKey))
+		return entity.KeyValue{}, apperr.NewNotFoundError("配置不存在", fmt.Sprintf("main_key=%s not found", mainKey))
 	}
 	if err != nil {
 		return entity.KeyValue{}, mapDBError(err, fmt.Sprintf("get_conf_by_key main_key=%s key=%s", mainKey, key))
 	}
 	if !row.HasKey {
-		return entity.KeyValue{}, errorpkg.NewNotFoundError("配置字段不存在", fmt.Sprintf("main_key=%s key=%s not found", mainKey, key))
+		return entity.KeyValue{}, apperr.NewNotFoundError("配置字段不存在", fmt.Sprintf("main_key=%s key=%s not found", mainKey, key))
 	}
 
 	var value any
 	if err := json.Unmarshal([]byte(row.Value.String), &value); err != nil {
-		return entity.KeyValue{}, errorpkg.NewInternalError(fmt.Sprintf("解析 conf 字段值失败 main_key=%s key=%s: %v", mainKey, key, err))
+		return entity.KeyValue{}, apperr.NewInternalError(fmt.Sprintf("解析 conf 字段值失败 main_key=%s key=%s: %v", mainKey, key, err))
 	}
 	return entity.KeyValue{Value: value}, nil
 }
@@ -117,7 +117,7 @@ func (r *ConfRepo) GetConfByKey(ctx context.Context, mainKey, key string) (entit
 func marshalConf(conf map[string]any) (json.RawMessage, error) {
 	raw, err := json.Marshal(conf)
 	if err != nil {
-		return nil, errorpkg.NewValidationError("conf 无法序列化为 JSON 对象", err.Error())
+		return nil, apperr.NewValidationError("conf 无法序列化为 JSON 对象", err.Error())
 	}
 	return json.RawMessage(raw), nil
 }
@@ -125,7 +125,7 @@ func marshalConf(conf map[string]any) (json.RawMessage, error) {
 func unmarshalConf(raw []byte, mainKey string) (map[string]any, error) {
 	var out map[string]any
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, errorpkg.NewInternalError(fmt.Sprintf("解析数据库 conf 字段失败 main_key=%s: %v", mainKey, err))
+		return nil, apperr.NewInternalError(fmt.Sprintf("解析数据库 conf 字段失败 main_key=%s: %v", mainKey, err))
 	}
 	return out, nil
 }
@@ -135,7 +135,7 @@ func mapDBError(err error, contextInfo string) error {
 	cause := fmt.Sprintf("%s: %v", contextInfo, err)
 	var ne net.Error
 	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &ne) && ne.Timeout()) {
-		return errorpkg.NewDependencyTimeoutError(cause)
+		return apperr.NewDependencyTimeoutError(cause)
 	}
-	return errorpkg.NewDependencyError(cause)
+	return apperr.NewDependencyError(cause)
 }
