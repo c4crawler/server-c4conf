@@ -111,7 +111,7 @@ entity 用于描述表结构映射；repo/service/http 对外仅返回`conf`字�
 - 公共参数校验（使用 validator）：
   - `main_key`：必填，非空白字符串，长度 1~64
   - `conf`：必填，且必须是 JSON 对象（非数组、非标量、非 null）
-  - `key`：必填，非空字符串
+  - `key`：必填，非空白字符串，长度 1~128
   - 校验失败返回`NewValidationError`（422）
 - 成功统一返回 200；响应直接为 `conf` 字段对应的 JSON 对象本身，不包裹 id、main_key 或时间戳
 
