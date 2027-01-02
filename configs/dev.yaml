@@ -1,0 +1,13 @@
+logging:
+  level: debug
+  format: text
+
+http:
+  port: 30031
+
+postgresql:
+  host: 127.0.0.1
+  port: 5432
+  db: c4conf
+  username: pg-user
+  password: pg-pass
